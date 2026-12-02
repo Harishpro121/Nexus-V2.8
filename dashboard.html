@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard · NEXUS</title>
+  <meta name="description" content="NEXUS market dashboard — biggest gainers, live chart, race replay and breadth, on delayed provider data." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c6f24a'/%3E%3Cpath d='M9 22c4 0 5-12 14-12' stroke='%23121410' stroke-width='2.4' fill='none'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --olive: #23261b;
+      --olive-deep: #15170f;
+      --panel: rgba(18, 20, 13, 0.72);
+      --panel-solid: #12140d;
+      --line: rgba(198, 242, 74, 0.14);
+      --line-soft: rgba(255, 255, 255, 0.07);
+      --lime: #c6f24a;
+      --lime-dim: #9dc032;
+      --text: #eef2e3;
+      --muted: #98a084;
+      --muted-2: #6f775f;
+      --up: #b6f14a;
+      --down: #f2795f;
+      --radius: 22px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      background:
+        radial-gradient(120% 80% at 78% 0%, rgba(198, 242, 74, 0.12), transparent 58%),
+        radial-gradient(90% 70% at 0% 100%, rgba(198, 242, 74, 0.06), transparent 60%),
+        linear-gradient(160deg, #2b2f22 0%, #1d2016 55%, #14160f 100%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+      padding: clamp(12px, 2.4vw, 28px);
+      min-height: 100vh;
+    }
+
+    .shell {
+      display: flex;
+      gap: 0;
+      max-width: 1560px;
+      margin: 0 auto;
+      border-radius: 28px;
+      background: linear-gradient(180deg, rgba(26, 29, 20, 0.96), rgba(15, 17, 11, 0.98));
+      border: 1px solid rgba(198, 242, 74, 0.12);
+      box-shadow: 0 40px 120px -60px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      min-height: calc(100vh - 2 * clamp(12px, 2.4vw, 28px));
+    }
+
+    /* ------------------------------------------------------------------ rail */
+    .rail {
+      position: relative;
+      width: 66px;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 20px 0 26px;
+      border-right: 1px solid var(--line-soft);
+      background: linear-gradient(180deg, rgba(198, 242, 74, 0.05), transparent 40%);
+    }
+
+    .rail-logo {
+      width: 34px; height: 34px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--lime);
+      color: #14160f;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+    }
+
+    .rail-btn {
+      width: 36px; height: 36px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.25s, background 0.25s, border-color 0.25s;
+    }
+    .rail-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .rail-btn.on { color: #14160f; background: var(--lime); border-color: var(--lime); }
+    .rail-btn svg { width: 17px; height: 17px; }
+
+    .rail-spacer { flex: 1; }
+
+    .rail-menu {
+      position: absolute; left: 62px; bottom: 16px; z-index: 950;
+      width: 210px; padding: 12px; border-radius: 14px;
+      background: linear-gradient(165deg, rgba(26, 30, 18, 0.99), rgba(14, 16, 10, 0.99));
+      border: 1px solid rgba(198, 242, 74, 0.28);
+      box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9);
+      display: grid; gap: 4px;
+    }
+    .rail-menu[hidden] { display: none; }
+    .rail-menu-title { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--lime); margin-bottom: 6px; }
+    .rail-menu button, .rail-menu a {
+      text-align: left; background: transparent; border: 0; border-radius: 8px;
+      padding: 8px 10px; font: inherit; font-size: 11.5px; color: var(--text);
+      text-decoration: none; cursor: pointer;
+    }
+    .rail-menu button:hover, .rail-menu a:hover { background: rgba(198, 242, 74, 0.12); color: var(--lime); }
+
+    .chart-card { transition: box-shadow 0.4s ease, border-color 0.4s ease; }
+    .chart-card.flash { box-shadow: 0 0 0 1px rgba(198, 242, 74, 0.7), 0 24px 60px -30px rgba(198, 242, 74, 0.35); }
+
+    .rail-btn.spin svg { animation: rail-spin 0.8s linear infinite; }
+    @keyframes rail-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    body.layout-dense .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(62px, 1fr); }
+    body.layout-dense .tile { min-height: 62px; padding: 8px; }
+    body.layout-dense .tile-pct { font-size: 15px; }
+    body.layout-dense .tile-name { display: none; }
+    body.layout-dense .card { padding: 12px; }
+    body.layout-dense .mini-tiles .mini { min-width: 78px; padding: 7px 8px; }
+
+    /* ------------------------------------------------------------------ main */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 18px clamp(14px, 2vw, 26px) 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header.top {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap { display: flex; align-items: center; gap: 10px; }
+    .title-wrap h1 {
+      font-size: clamp(20px, 2.4vw, 26px);
+      font-weight: 600;
+      letter-spacing: -0.4px;
+      color: #f4f7ea;
+    }
+    .hamburger {
+      display: grid; gap: 3px; width: 20px; cursor: pointer; padding: 4px 0;
+    }
+    .hamburger span { display: block; height: 1.6px; background: rgba(238, 242, 227, 0.55); border-radius: 2px; }
+    .hamburger span:nth-child(2) { width: 70%; }
+
+    .search {
+      flex: 1;
+      min-width: 200px;
+      max-width: 460px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .search svg { width: 14px; height: 14px; color: var(--muted-2); flex: none; }
+    .search input {
+      flex: 1;
+      border: 0; outline: none; background: transparent;
+      color: var(--text); font: inherit; font-size: 12.5px;
+    }
+    .search input::placeholder { color: var(--muted-2); }
+
+    .top-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+
+    .icon-btn {
+      width: 34px; height: 34px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.25s, border-color 0.25s;
+    }
+    .icon-btn:hover { color: var(--lime); border-color: rgba(198, 242, 74, 0.45); }
+    .icon-btn svg { width: 15px; height: 15px; }
+
+    .who { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: linear-gradient(140deg, #3d4a24, #1d2214);
+      border: 1px solid rgba(198, 242, 74, 0.3);
+      font-size: 11px; font-weight: 600; color: var(--lime);
+      letter-spacing: 0.4px;
+    }
+    .who-text { line-height: 1.25; }
+    .who-text strong { display: block; font-size: 12px; font-weight: 600; }
+    .who-text span { font-size: 10.5px; color: var(--muted-2); }
+
+    /* ------------------------------------------------------------- top strip */
+    .strip {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .strip-block {
+      border: 1px solid var(--line-soft);
+      border-radius: 18px;
+      background: var(--panel);
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .strip-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px;
+    }
+    .strip-title {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .strip-title i {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: rgba(198, 242, 74, 0.16); border: 1px solid rgba(198, 242, 74, 0.4);
+      display: grid; place-items: center; font-style: normal; font-size: 8px; color: var(--lime);
+    }
+    .see-all { font-size: 10px; color: var(--muted-2); text-decoration: none; letter-spacing: 0.6px; }
+    .see-all:hover { color: var(--lime); }
+
+    .mini-tiles { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .mini-tiles::-webkit-scrollbar { height: 0; }
+
+    .mini {
+      flex: 0 0 auto;
+      min-width: 92px;
+      padding: 9px 10px 8px;
+      border-radius: 12px;
+      background: linear-gradient(160deg, rgba(198, 242, 74, 0.14), rgba(198, 242, 74, 0.04));
+      border: 1px solid rgba(198, 242, 74, 0.16);
+    }
+    .mini.down { background: linear-gradient(160deg, rgba(242, 121, 95, 0.16), rgba(242, 121, 95, 0.04)); border-color: rgba(242, 121, 95, 0.2); }
+    .mini-sym { font-size: 10px; letter-spacing: 0.8px; color: var(--muted); }
+    .mini-price { font-size: 15px; font-weight: 600; margin-top: 3px; }
+    .mini-pct { font-size: 10px; color: var(--lime); margin-top: 1px; }
+    .mini.down .mini-pct { color: var(--down); }
+
+    /* ------------------------------------------------------------------ grid */
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+      grid-template-rows: minmax(300px, 1fr) minmax(190px, auto);
+      gap: 14px;
+      flex: 1;
+    }
+
+    .card {
+      position: relative;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background:
+        radial-gradient(120% 90% at 100% 0%, rgba(198, 242, 74, 0.07), transparent 55%),
+        var(--panel);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .card-title {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-size: 12.5px; font-weight: 500; letter-spacing: 0.2px;
+      color: #e9eedd; min-width: 0;
+    }
+    .card-title b { font-weight: 600; }
+    .card-title .dot-ico {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: grid; place-items: center; flex: none;
+      background: rgba(198, 242, 74, 0.16);
+      border: 1px solid rgba(198, 242, 74, 0.38);
+      color: var(--lime); font-size: 9px;
+    }
+    .card-title span.sym { color: var(--lime); font-weight: 600; letter-spacing: 0.6px; }
+    .card-title span.sub { color: var(--muted-2); font-size: 11px; }
+
+    .card-tools { display: flex; align-items: center; gap: 8px; color: var(--muted-2); font-size: 10.5px; }
+    .ghost-btn {
+      width: 26px; height: 26px; border-radius: 8px;
+      display: grid; place-items: center;
+      border: 1px solid var(--line-soft);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--muted); cursor: pointer;
+    }
+    .ghost-btn:hover { color: var(--lime); border-color: rgba(198, 242, 74, 0.4); }
+    .ghost-btn svg { width: 12px; height: 12px; }
+
+    /* --------------------------------------------------------- gainers tiles */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: minmax(84px, 1fr);
+      gap: 9px;
+      flex: 1;
+      align-content: stretch;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 13px;
+      padding: 10px 10px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f6f8ee;
+      text-align: left;
+      cursor: pointer;
+      min-height: 88px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      overflow: hidden;
+    }
+    .tile::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 55%);
+      pointer-events: none;
+    }
+    .tile:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); }
+    .tile.on { border-color: var(--lime); box-shadow: 0 0 0 1px rgba(198, 242, 74, 0.55), 0 18px 40px -24px rgba(198, 242, 74, 0.55); }
+    .tile-top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; }
+    .tile-ico {
+      width: 17px; height: 17px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 8.5px; font-weight: 700;
+      letter-spacing: 0;
+    }
+    .tile-pct { font-size: clamp(15px, 1.5vw, 19px); font-weight: 600; letter-spacing: -0.2px; }
+    .tile-name { font-size: 9.5px; color: rgba(246, 248, 238, 0.62); letter-spacing: 0.3px; }
+
+    /* ----------------------------------------------------------------- chart */
+    .chart-card { padding-bottom: 14px; }
+    .chart-wrap { position: relative; flex: 1; min-height: 180px; }
+    .chart-wrap canvas { width: 100%; height: 100%; display: block; }
+    .chart-legend {
+      display: flex; align-items: center; gap: 14px;
+      font-size: 10px; color: var(--muted-2); margin-top: 6px; flex-wrap: wrap;
+    }
+    .chart-legend b { color: var(--lime); font-weight: 600; }
+    .chip-row { display: flex; gap: 6px; }
+    .chip {
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--line-soft);
+      background: transparent;
+      color: var(--muted); font: inherit; font-size: 10px; letter-spacing: 0.6px;
+      cursor: pointer;
+    }
+    .chip.on { background: var(--lime); border-color: var(--lime); color: #14160f; font-weight: 600; }
+
+    /* ------------------------------------------------------------------ race */
+    .race-rows { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+    .race-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) 58px;
+      align-items: center;
+      gap: 9px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .race-sym {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--text); font-weight: 600; letter-spacing: 0.5px;
+    }
+    .race-sym i {
+      width: 14px; height: 14px; border-radius: 50%;
+      display: grid; place-items: center; font-style: normal;
+      font-size: 7.5px; font-weight: 700;
+      background: rgba(198, 242, 74, 0.18); color: var(--lime);
+    }
+    .race-track { height: 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+    .race-fill {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: 4px;
+      background: linear-gradient(90deg, rgba(198, 242, 74, 0.95), rgba(198, 242, 74, 0.5));
+      transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .race-row:nth-child(2n) .race-fill { background: linear-gradient(90deg, rgba(214, 255, 110, 0.9), rgba(140, 178, 52, 0.55)); }
+    .race-val { text-align: right; color: var(--lime); font-weight: 600; }
+    .race-note { margin-top: auto; padding-top: 10px; font-size: 10px; color: var(--muted-2); }
+
+    /* --------------------------------------------------------------- breadth */
+    .breadth-bar {
+      display: flex; height: 14px; border-radius: 6px; overflow: hidden;
+      background: rgba(255, 255, 255, 0.05); margin: 4px 0 12px;
+    }
+    .breadth-bar span { display: block; height: 100%; transition: width 1s ease; }
+    .b-up { background: linear-gradient(90deg, #b6f14a, #8fc52f); }
+    .b-flat { background: rgba(255, 255, 255, 0.22); }
+    .b-down { background: linear-gradient(90deg, #f2795f, #c14c39); }
+
+    .breadth-legend { display: grid; gap: 8px; margin-top: auto; }
+    .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .legend-row span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .legend-val { color: var(--text); font-weight: 600; }
+
+    .bars { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .bars div { display: grid; grid-template-columns: 66px 1fr 34px; align-items: center; gap: 8px; font-size: 10px; color: var(--muted-2); }
+    .bars i { display: block; height: 6px; border-radius: 3px; background: rgba(198, 242, 74, 0.55); }
+
+    /* --------------------------------------------------------- secret panel */
+    .secret {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      width: min(360px, calc(100vw - 44px));
+      z-index: 900;
+      border-radius: 20px;
+      padding: 16px 18px 18px;
+      background: linear-gradient(165deg, rgba(24, 28, 16, 0.98), rgba(13, 15, 9, 0.99));
+      border: 1px solid rgba(198, 242, 74, 0.35);
+      box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transform: translateY(24px) scale(0.97);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .secret.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+    .secret-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .secret-kicker { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--lime); }
+    .secret-title { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; margin-top: 2px; }
+    .secret-close {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--line-soft); background: transparent;
+      color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1;
+    }
+    .secret-close:hover { color: var(--lime); border-color: rgba(198, 242, 74, 0.5); }
+
+    .secret-quote { display: flex; align-items: baseline; gap: 10px; margin-top: 12px; }
+    .secret-price { font-size: 26px; font-weight: 600; letter-spacing: -0.6px; }
+    .secret-change { font-size: 12px; font-weight: 600; color: var(--up); }
+    .secret-change.down { color: var(--down); }
+    .secret-sym { font-size: 10.5px; letter-spacing: 1.2px; color: var(--muted); margin-top: 3px; }
+
+    .secret-spark { width: 100%; height: 62px; margin: 10px 0 8px; display: block; }
+
+    .secret-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 10.5px; }
+    .secret-stats div { display: flex; justify-content: space-between; color: var(--muted-2); }
+    .secret-stats b { color: var(--text); font-weight: 500; }
+    .secret-note { margin-top: 10px; font-size: 9.5px; color: var(--muted-2); letter-spacing: 0.2px; }
+
+    /* ----------------------------------------------------------------- toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px);
+      background: rgba(198, 242, 74, 0.96); color: #14160f;
+      padding: 9px 16px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 950;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ------------------------------------------------------------- responsive */
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+      .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 780px) {
+      .rail { display: none; }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search { order: 3; max-width: none; flex-basis: 100%; }
+      .who-text { display: none; }
+      .strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Sections">
+      <div class="rail-logo">Λ</div>
+      <button class="rail-btn on" id="rail-overview" title="Overview" aria-label="Overview" aria-pressed="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <button class="rail-btn" id="rail-markets" title="Markets — jump to the chart" aria-label="Markets" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg>
+      </button>
+      <button class="rail-btn" id="rail-layout" title="Dense layout" aria-label="Dense layout" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z"/></svg>
+      </button>
+      <button class="rail-btn" id="rail-panel" title="Bloomberg panel" aria-label="Bloomberg panel" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16v12H4z"/><path d="M8 10v4M12 8v8M16 11v3"/></svg>
+      </button>
+      <button class="rail-btn" id="rail-refresh" title="Refresh live data" aria-label="Refresh live data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="rail-settings" title="Settings" aria-label="Settings" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 4v2m0 12v2M4 12h2m12 0h2M6.5 6.5l1.5 1.5m8 8 1.5 1.5m0-11-1.5 1.5m-8 8L6.5 17.5"/></svg>
+      </button>
+      <div class="rail-menu" id="rail-menu" hidden>
+        <p class="rail-menu-title">Settings</p>
+        <button type="button" data-rail-action="refresh">Refresh live data</button>
+        <button type="button" data-rail-action="dense">Toggle dense layout</button>
+        <button type="button" data-rail-action="reset">Reset watchlist</button>
+        <a href="/nexus" target="_blank" rel="noopener">Open NEXUS AI ↗</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="top">
+        <div class="title-wrap">
+          <h1>Dashboard</h1>
+          <span class="hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+        </div>
+
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="add-symbol" type="text" placeholder="Search a ticker to add — AAPL, NVDA, BTC-USD…" autocomplete="off" spellcheck="false" />
+        </label>
+
+        <div class="top-right">
+          <button class="icon-btn" id="open-panel" title="Bloomberg panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20h4"/></svg>
+          </button>
+          <div class="who">
+            <span class="avatar">HP</span>
+            <span class="who-text"><strong>Harish Prakash</strong><span>Bloomberg panel</span></span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted-2)"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
+      </header>
+
+      <section class="strip">
+        <div class="strip-block">
+          <div class="strip-head">
+            <span class="strip-title"><i>↗</i> Biggest Gainers</span>
+            <a class="see-all" href="#panel">See all ↗</a>
+          </div>
+          <div class="mini-tiles" id="mini-gainers"></div>
+        </div>
+
+        <div class="strip-block" style="min-width: 220px">
+          <div class="strip-head">
+            <span class="strip-title"><i>↘</i> Biggest Loser</span>
+            <a class="see-all" href="#panel">See all ↗</a>
+          </div>
+          <div class="mini-tiles" id="mini-losers"></div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card" aria-label="Biggest gainers">
+          <div class="card-head">
+            <span class="card-title"><span class="dot-ico">↗</span> <b id="gainers-title">Today's Biggest Gainers (%)</b></span>
+            <div class="card-tools">
+              <span id="gainers-note">live</span>
+              <button class="ghost-btn" title="Expand" aria-label="Expand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="tiles" id="tiles"></div>
+        </section>
+
+        <section class="card chart-card" aria-label="Chart">
+          <div class="card-head">
+            <span class="card-title"><span class="dot-ico">≈</span> <span class="sym" id="chart-symbol">AAPL</span> <span class="sub" id="chart-name">Apple Inc.</span></span>
+            <div class="card-tools">
+              <div class="chip-row" id="days">
+                <button class="chip" data-days="7">7D</button>
+                <button class="chip on" data-days="30">30D</button>
+                <button class="chip" data-days="90">90D</button>
+              </div>
+              <button class="ghost-btn" title="Expand" aria-label="Expand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="chart-wrap"><canvas id="chart"></canvas></div>
+          <div class="chart-legend">
+            <span><b id="chart-last">—</b> last close</span>
+            <span id="chart-range">—</span>
+            <span id="chart-sessions">—</span>
+            <span style="margin-left:auto">Delayed provider data · not an exchange feed</span>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Race replay">
+          <div class="card-head">
+            <span class="card-title"><span class="dot-ico">▤</span> Biggest Gainers (%) · Stock Race Replay</span>
+            <div class="card-tools">
+              <button class="ghost-btn" id="replay" title="Replay" aria-label="Replay">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5v14l11-7z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="race-rows" id="race"></div>
+          <p class="race-note" id="race-note">Session change, ranked. Bars replay on each refresh.</p>
+        </section>
+
+        <section class="card" aria-label="Breadth">
+          <div class="card-head">
+            <span class="card-title"><span class="dot-ico">◍</span> Advancers &amp; Decliners Distribution</span>
+            <div class="card-tools">
+              <button class="ghost-btn" title="Expand" aria-label="Expand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="breadth-bar" id="breadth-bar">
+            <span class="b-up" style="width:0%"></span>
+            <span class="b-flat" style="width:0%"></span>
+            <span class="b-down" style="width:0%"></span>
+          </div>
+          <div class="breadth-legend" id="breadth-legend"></div>
+          <div class="bars" id="bars"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <aside class="secret" id="secret" aria-hidden="true" aria-label="Bloomberg panel">
+    <div class="secret-head">
+      <div>
+        <p class="secret-kicker">Secret panel</p>
+        <p class="secret-title">Bloomberg panel</p>
+      </div>
+      <button class="secret-close" id="secret-close" aria-label="Close panel">✕</button>
+    </div>
+    <div class="secret-quote">
+      <span class="secret-price" id="sec-price">—</span>
+      <span class="secret-change" id="sec-change">—</span>
+    </div>
+    <p class="secret-sym" id="sec-sym">—</p>
+    <canvas class="secret-spark" id="sec-spark"></canvas>
+    <div class="secret-stats" id="sec-stats"></div>
+    <p class="secret-note">Live provider data, delayed. Click any tile or row to load it here and in the chart.</p>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    /* ------------------------------------------------------------------ state */
+    const DEFAULT_WATCHLIST = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'TSLA'];
+    const STORAGE_KEY = 'nexus-dashboard-watchlist-v1';
+
+    const state = {
+      watchlist: loadWatchlist(),
+      quotes: [],
+      selected: null,
+      days: 30,
+      series: [],
+      spark: [],
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, html) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (html !== undefined) node.innerHTML = html;
+      return node;
+    };
+
+    const TILE_COLORS = [
+      'linear-gradient(155deg, #4d6a1f, #2c3d12)',
+      'linear-gradient(155deg, #34549a, #1b2a55)',
+      'linear-gradient(155deg, #6a5a16, #3a3110)',
+      'linear-gradient(155deg, #7a2b3a, #40161f)',
+      'linear-gradient(155deg, #5b3a86, #2c1c44)',
+      'linear-gradient(155deg, #2f6d4f, #173a2a)',
+      'linear-gradient(155deg, #8a4a1c, #46240d)',
+      'linear-gradient(155deg, #38566b, #1a2a35)',
+    ];
+
+    function loadWatchlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length) return parsed.slice(0, 16);
+      } catch { /* storage unavailable */ }
+      return [...DEFAULT_WATCHLIST];
+    }
+
+    function saveWatchlist() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.watchlist)); } catch { /* ignore */ }
+    }
+
+    const money = (value, currency = 'USD') => {
+      if (!Number.isFinite(value)) return '—';
+      try {
+        return new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+      } catch {
+        return `${value.toFixed(2)} ${currency}`;
+      }
+    };
+
+    const pct = (value) => (Number.isFinite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}%` : '—');
+
+    function toast(message) {
+      const node = $('toast');
+      node.textContent = message;
+      node.classList.add('show');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => node.classList.remove('show'), 2600);
+    }
+
+    async function getJson(url) {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      return res.json();
+    }
+
+    /* ------------------------------------------------------------------ data */
+    async function loadQuotes() {
+      const base = await getJson('/api/finance/market?class=stocks').catch(() => null);
+      if (!base || !base.available) {
+        toast(base && base.reason ? base.reason : 'Quotes unavailable');
+        return;
+      }
+
+      const bySymbol = new Map(base.quotes.map((quote) => [quote.symbol, quote]));
+      const missing = state.watchlist.filter((symbol) => !bySymbol.has(symbol));
+
+      const extra = await Promise.all(
+        missing.map(async (symbol) => {
+          try {
+            const data = await getJson(`/api/finance/series?symbol=${encodeURIComponent(symbol)}&days=7`);
+            if (!data.available || !data.series.candles.length) return null;
+            const candles = data.series.candles;
+            const last = candles[candles.length - 1].close;
+            const prev = candles.length > 1 ? candles[candles.length - 2].close : last;
+            return {
+              symbol,
+              name: symbol,
+              price: last,
+              changePct: prev ? ((last - prev) / prev) * 100 : 0,
+              currency: data.currency || 'USD',
+            };
+          } catch { return null; }
+        })
+      );
+
+      state.quotes = [
+        ...state.watchlist.map((symbol) => bySymbol.get(symbol)).filter(Boolean),
+        ...extra.filter(Boolean),
+      ];
+
+      renderAll();
+      if (!state.selected || !state.quotes.find((q) => q.symbol === state.selected)) {
+        const lead = [...state.quotes].sort((a, b) => b.changePct - a.changePct)[0];
+        select(lead ? lead.symbol : null, { silent: true });
+      }
+    }
+
+    async function loadSeries(symbol, days) {
+      if (!symbol) return;
+      try {
+        const data = await getJson(`/api/finance/series?symbol=${encodeURIComponent(symbol)}&days=${days}`);
+        if (!data.available) { toast(data.reason || 'Series unavailable'); return; }
+        state.series = data.series.candles;
+        state.spark = state.series.map((candle) => candle.close);
+        drawChart();
+        drawSpark();
+        renderSecret(state.quotes.find((quote) => quote.symbol === symbol) || { symbol, name: symbol, price: state.spark[state.spark.length - 1], changePct: 0, currency: 'USD' });
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    function select(symbol, options = {}) {
+      if (!symbol) return;
+      state.selected = symbol;
+      const quote = state.quotes.find((q) => q.symbol === symbol);
+      $('chart-symbol').textContent = symbol;
+      $('chart-name').textContent = quote ? quote.name : '';
+      document.querySelectorAll('.tile').forEach((tile) => tile.classList.toggle('on', tile.dataset.symbol === symbol));
+      renderSecret(quote);
+      loadSeries(symbol, state.days);
+      if (!options.silent) reopenPanel();
+    }
+
+    /* --------------------------------------------------------------- render */
+    function renderStrip() {
+      const sorted = [...state.quotes].sort((a, b) => b.changePct - a.changePct);
+      const gainers = sorted.slice(0, 5);
+      const losers = [...sorted].reverse().slice(0, 1);
+
+      const gainersWrap = $('mini-gainers');
+      gainersWrap.innerHTML = '';
+      gainers.forEach((quote) => {
+        gainersWrap.appendChild(
+          el('div', 'mini', `<p class="mini-sym">${quote.symbol}</p><p class="mini-price">${money(quote.price, quote.currency)}</p><p class="mini-pct">${pct(quote.changePct)}</p>`)
+        );
+      });
+
+      const losersWrap = $('mini-losers');
+      losersWrap.innerHTML = '';
+      losers.forEach((quote) => {
+        losersWrap.appendChild(
+          el('div', 'mini down', `<p class="mini-sym">${quote.symbol}</p><p class="mini-price">${money(quote.price, quote.currency)}</p><p class="mini-pct">${pct(quote.changePct)}</p>`)
+        );
+      });
+    }
+
+    function renderTiles() {
+      const sorted = [...state.quotes].sort((a, b) => b.changePct - a.changePct);
+      const wrap = $('tiles');
+      wrap.innerHTML = '';
+      sorted.forEach((quote, index) => {
+        const tile = el('button', 'tile', `
+          <span class="tile-top"><span class="tile-ico">${quote.symbol.slice(0, 1)}</span>${quote.symbol}</span>
+          <span class="tile-pct">${quote.changePct >= 0 ? '' : '−'}${Math.abs(quote.changePct).toFixed(2)}%</span>
+          <span class="tile-name">${quote.name}</span>`);
+        tile.type = 'button';
+        tile.dataset.symbol = quote.symbol;
+        tile.style.background = TILE_COLORS[index % TILE_COLORS.length];
+        if (quote.symbol === state.selected) tile.classList.add('on');
+        tile.addEventListener('click', () => select(quote.symbol));
+        wrap.appendChild(tile);
+      });
+    }
+
+    function renderRace() {
+      const sorted = [...state.quotes].sort((a, b) => b.changePct - a.changePct).slice(0, 6);
+      const max = Math.max(...sorted.map((quote) => Math.abs(quote.changePct)), 0.01);
+      const wrap = $('race');
+      wrap.innerHTML = '';
+      sorted.forEach((quote) => {
+        const row = el('div', 'race-row', `
+          <span class="race-sym"><i>${quote.symbol.slice(0, 1)}</i>${quote.symbol}</span>
+          <span class="race-track"><span class="race-fill"></span></span>
+          <span class="race-val">${pct(quote.changePct)}</span>`);
+        wrap.appendChild(row);
+        const fill = row.querySelector('.race-fill');
+        requestAnimationFrame(() => {
+          fill.style.width = `${Math.max(4, (Math.abs(quote.changePct) / max) * 100)}%`;
+        });
+        row.title = `${quote.name} · ${money(quote.price, quote.currency)}`;
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', () => select(quote.symbol));
+      });
+      $('race-note').textContent = `${sorted.length} tickers ranked by session change · replay restarts the bars`;
+    }
+
+    function renderBreadth() {
+      const up = state.quotes.filter((quote) => quote.changePct > 0.05).length;
+      const down = state.quotes.filter((quote) => quote.changePct < -0.05).length;
+      const flat = state.quotes.length - up - down;
+      const total = Math.max(state.quotes.length, 1);
+
+      const bar = $('breadth-bar');
+      bar.children[0].style.width = `${(up / total) * 100}%`;
+      bar.children[1].style.width = `${(flat / total) * 100}%`;
+      bar.children[2].style.width = `${(down / total) * 100}%`;
+
+      $('breadth-legend').innerHTML = `
+        <div class="legend-row"><span><i class="swatch" style="background:#b6f14a"></i>Advancers</span><span class="legend-val">${up}</span></div>
+        <div class="legend-row"><span><i class="swatch" style="background:rgba(255,255,255,.3)"></i>Unchanged</span><span class="legend-val">${flat}</span></div>
+        <div class="legend-row"><span><i class="swatch" style="background:#f2795f"></i>Decliners</span><span class="legend-val">${down}</span></div>`;
+
+      const rows = $('bars');
+      rows.innerHTML = '';
+      [...state.quotes]
+        .sort((a, b) => b.changePct - a.changePct)
+        .slice(0, 4)
+        .forEach((quote) => {
+          const width = Math.min(100, Math.abs(quote.changePct) * 4 + 6);
+          rows.appendChild(
+            el('div', '', `<span>${quote.symbol}</span><i style="width:${width}%"></i><span>${quote.changePct.toFixed(1)}%</span>`)
+          );
+        });
+    }
+
+    function renderAll() {
+      renderStrip();
+      renderTiles();
+      renderRace();
+      renderBreadth();
+      if (state.selected) renderSecret(state.quotes.find((q) => q.symbol === state.selected));
+    }
+
+    /* ----------------------------------------------------------------- chart */
+    function drawChart() {
+      const canvas = $('chart');
+      const wrap = canvas.parentElement;
+      const width = wrap.clientWidth || 520;
+      const height = wrap.clientHeight || 240;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const candles = state.series;
+      if (!candles.length) {
+        ctx.fillStyle = 'rgba(238,242,227,0.45)';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('Loading candles…', 8, height / 2);
+        return;
+      }
+
+      const padRight = 46;
+      const padBottom = 20;
+      const padTop = 12;
+      const plotW = width - padRight;
+      const plotH = height - padBottom - padTop;
+
+      const highs = candles.map((c) => c.high);
+      const lows = candles.map((c) => c.low);
+      const max = Math.max(...highs);
+      const min = Math.min(...lows);
+      const span = max - min || 1;
+      const yFor = (value) => padTop + ((max - value) / span) * plotH;
+      const step = plotW / candles.length;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillStyle = 'rgba(238,242,227,0.42)';
+      ctx.font = '9.5px Inter, sans-serif';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padTop + (plotH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(plotW, y + 0.5);
+        ctx.stroke();
+        const value = max - (span / 4) * i;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(value.toFixed(2), plotW + 8, y);
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      const ticks = Math.min(5, candles.length);
+      for (let i = 0; i < ticks; i++) {
+        const x = (plotW / (ticks - 1 || 1)) * i;
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, padTop);
+        ctx.lineTo(x + 0.5, padTop + plotH);
+        ctx.stroke();
+        const candle = candles[Math.round((candles.length - 1) * (i / (ticks - 1 || 1)))];
+        if (candle && candle.t) {
+          const stamp = new Date(candle.t * 1000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+          ctx.textAlign = i === 0 ? 'left' : i === ticks - 1 ? 'right' : 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = 'rgba(238,242,227,0.34)';
+          ctx.fillText(stamp, x, padTop + plotH + 6);
+        }
+      }
+
+      const gradient = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+      gradient.addColorStop(0, 'rgba(198,242,74,0.26)');
+      gradient.addColorStop(1, 'rgba(198,242,74,0)');
+      ctx.beginPath();
+      candles.forEach((candle, index) => {
+        const x = step * index + step / 2;
+        const y = yFor(candle.close);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(plotW, padTop + plotH);
+      ctx.lineTo(0, padTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      const bodyW = Math.max(1.4, Math.min(7, step * 0.5));
+      candles.forEach((candle, index) => {
+        const x = step * index + step / 2;
+        const rising = candle.close >= candle.open;
+        ctx.strokeStyle = rising ? 'rgba(214,255,110,0.85)' : 'rgba(242,121,95,0.8)';
+        ctx.fillStyle = rising ? 'rgba(198,242,74,0.72)' : 'rgba(242,121,95,0.62)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yFor(candle.high));
+        ctx.lineTo(x, yFor(candle.low));
+        ctx.stroke();
+        const top = yFor(Math.max(candle.open, candle.close));
+        const bottom = yFor(Math.min(candle.open, candle.close));
+        ctx.fillRect(x - bodyW / 2, top, bodyW, Math.max(1, bottom - top));
+        ctx.beginPath();
+        ctx.arc(x, yFor(candle.close), Math.min(2.1, Math.max(1.2, step * 0.18)), 0, Math.PI * 2);
+        ctx.fillStyle = '#e8ff8a';
+        ctx.fill();
+      });
+
+      ctx.strokeStyle = 'rgba(198,242,74,0.9)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      candles.forEach((candle, index) => {
+        const x = step * index + step / 2;
+        const y = yFor(candle.close);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const last = candles[candles.length - 1];
+      const quote = state.quotes.find((q) => q.symbol === state.selected);
+      $('chart-last').textContent = money(last.close, quote ? quote.currency : 'USD');
+      $('chart-range').textContent = `${min.toFixed(2)} – ${max.toFixed(2)}`;
+      $('chart-sessions').textContent = `${candles.length} sessions`;
+    }
+
+    function drawSpark() {
+      const canvas = $('sec-spark');
+      const width = canvas.clientWidth || 300;
+      const height = 62;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const values = state.spark;
+      if (values.length < 2) return;
+      const max = Math.max(...values);
+      const min = Math.min(...values);
+      const span = max - min || 1;
+
+      ctx.beginPath();
+      values.forEach((value, index) => {
+        const x = (width / (values.length - 1)) * index;
+        const y = 6 + ((max - value) / span) * (height - 12);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#c6f24a';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, 'rgba(198,242,74,0.28)');
+      gradient.addColorStop(1, 'rgba(198,242,74,0)');
+      ctx.fillStyle = gradient;
+      ctx.fill();
+    }
+
+    /* ---------------------------------------------------------- secret panel */
+    function renderSecret(quote) {
+      if (!quote) return;
+      const stats = state.series.length ? state.series[state.series.length - 1] : null;
+      $('sec-price').textContent = money(quote.price, quote.currency);
+      const change = $('sec-change');
+      change.textContent = pct(quote.changePct);
+      change.className = `secret-change${quote.changePct < 0 ? ' down' : ''}`;
+      $('sec-sym').textContent = `${quote.symbol} · ${quote.name} · ${quote.currency || 'USD'}`;
+
+              const rows = stats && Number.isFinite(stats.open)
+        ? [
+            ['Open', stats.open.toFixed(2)],
+            ['High', stats.high.toFixed(2)],
+            ['Low', stats.low.toFixed(2)],
+            ['Close', stats.close.toFixed(2)],
+            ['Volume', stats.volume ? Intl.NumberFormat('en', { notation: 'compact' }).format(stats.volume) : '—'],
+            ['Sessions', String(state.series.length)],
+          ]
+        : [['Session data', '—']];
+
+      $('sec-stats').innerHTML = rows
+        .map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`)
+        .join('');
+    }
+
+    function openPanel() {
+      $('secret').classList.add('open');
+      $('secret').setAttribute('aria-hidden', 'false');
+    }
+
+    function closePanel() {
+      $('secret').classList.remove('open');
+      $('secret').setAttribute('aria-hidden', 'true');
+    }
+
+    function reopenPanel() {
+      closePanel();
+      setTimeout(openPanel, 120);
+    }
+
+    /* ------------------------------------------------------------------ wire */
+    document.querySelectorAll('#days .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#days .chip').forEach((other) => other.classList.remove('on'));
+        chip.classList.add('on');
+        state.days = Number(chip.dataset.days);
+        if (state.selected) loadSeries(state.selected, state.days);
+      });
+    });
+
+    $('replay').addEventListener('click', () => {
+      document.querySelectorAll('.race-fill').forEach((fill) => { fill.style.width = '0%'; });
+      requestAnimationFrame(() => renderRace());
+    });
+
+    $('secret-close').addEventListener('click', closePanel);
+    $('open-panel').addEventListener('click', openPanel);
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePanel(); });
+
+    /* ---------------------------------------------------------- rail actions */
+    async function refreshAll() {
+      await loadQuotes();
+      if (state.selected) await loadSeries(state.selected, state.days);
+      toast('Live data refreshed');
+    }
+
+    function setNavActive(id) {
+      ['rail-overview', 'rail-markets'].forEach((name) => {
+        const button = $(name);
+        const on = name === id;
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+    }
+
+    $('rail-overview').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setNavActive('rail-overview');
+    });
+
+    $('rail-markets').addEventListener('click', () => {
+      const card = document.querySelector('.chart-card');
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('flash');
+      setTimeout(() => card.classList.remove('flash'), 1500);
+      setNavActive('rail-markets');
+    });
+
+    $('rail-layout').addEventListener('click', (event) => {
+      const on = document.body.classList.toggle('layout-dense');
+      event.currentTarget.setAttribute('aria-pressed', String(on));
+      event.currentTarget.classList.toggle('on', on);
+      drawChart();
+      toast(on ? 'Dense layout on' : 'Dense layout off');
+    });
+
+    $('rail-panel').addEventListener('click', (event) => {
+      openPanel();
+      event.currentTarget.classList.add('on');
+      setTimeout(() => event.currentTarget.classList.remove('on'), 900);
+    });
+
+    $('rail-refresh').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.classList.add('spin');
+      try { await refreshAll(); } finally { setTimeout(() => button.classList.remove('spin'), 500); }
+    });
+
+    const railMenu = $('rail-menu');
+    function closeRailMenu() { railMenu.hidden = true; $('rail-settings').setAttribute('aria-expanded', 'false'); }
+
+    $('rail-settings').addEventListener('click', (event) => {
+      event.stopPropagation();
+      const open = railMenu.hidden;
+      railMenu.hidden = !open;
+      event.currentTarget.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!railMenu.hidden && !railMenu.contains(event.target)) closeRailMenu();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeRailMenu(); });
+
+    railMenu.addEventListener('click', async (event) => {
+      const action = event.target.dataset ? event.target.dataset.railAction : null;
+      if (!action) return;
+      closeRailMenu();
+      if (action === 'refresh') await refreshAll();
+      if (action === 'dense') $('rail-layout').click();
+      if (action === 'reset') {
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
+        state.watchlist = [...DEFAULT_WATCHLIST];
+        saveWatchlist();
+        await loadQuotes();
+        toast('Watchlist reset to your six tickers');
+      }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { drawChart(); drawSpark(); }, 160);
+    });
+
+    /* add a ticker from the header search field */
+    const addInput = $('add-symbol');
+    addInput.addEventListener('keydown', async (event) => {
+      if (event.key !== 'Enter') return;
+      const symbol = addInput.value.trim().toUpperCase();
+      if (!symbol) return;
+      if (state.watchlist.includes(symbol)) { select(symbol); addInput.value = ''; return; }
+      addInput.value = '';
+      try {
+        const data = await getJson(`/api/finance/series?symbol=${encodeURIComponent(symbol)}&days=7`);
+        if (!data.available || !data.series.candles.length) { toast(`No data for ${symbol}`); return; }
+        state.watchlist.push(symbol);
+        saveWatchlist();
+        await loadQuotes();
+        select(symbol);
+        toast(`${symbol} added to your list`);
+      } catch {
+        toast(`Could not add ${symbol}`);
+      }
+    });
+
+    /* ------------------------------------------------------------------ boot */
+    async function boot() {
+      await loadQuotes();
+      drawChart();
+      // the secret panel opens once the first quote lands
+      setTimeout(openPanel, 700);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

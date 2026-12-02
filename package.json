@@ -1,0 +1,11 @@
+{
+  "name": "laocoon-bronze-and-time",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 3000 --bind 0.0.0.0",
+    "build": "rm -rf dist && mkdir -p dist && cp index.html dist/index.html && cp dashboard.html dist/dashboard.html && cp nexus.html dist/nexus.html",
+    "preview": "python3 -m http.server 4173 --bind 0.0.0.0 --directory dist"
+  }
+}

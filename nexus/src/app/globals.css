@@ -1,0 +1,623 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   NEXUS AI design tokens
+   Dark-first "command interface": deep navy, electric blue, glass panels.
+   Light mode is a cool technical paper, not a copied dark theme.
+--------------------------------------------------------------------------- */
+
+:root {
+  --canvas: #f7f4ec;
+  --canvas-2: #efeadd;
+  --surface: rgba(255, 255, 255, 0.76);
+  --surface-strong: #ffffff;
+  --surface-sunken: rgba(9, 20, 44, 0.035);
+  --border: rgba(9, 20, 44, 0.1);
+  --border-strong: rgba(9, 20, 44, 0.18);
+  --fg: #08101f;
+  --muted: #4d5b74;
+  --subtle: #75839a;
+  --accent: #8f6b22;
+  --accent-2: #c9a24d;
+  --accent-soft: rgba(143, 107, 34, 0.1);
+  --accent-glow: rgba(143, 107, 34, 0.2);
+  --critical: #cf2a20;
+  --high: #b45309;
+  --ok: #06765a;
+  --grid: rgba(10, 25, 60, 0.05);
+  --shadow-panel: 0 18px 48px -28px rgba(8, 18, 40, 0.35);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #050505;
+  --canvas-2: #0b0a08;
+  --surface: rgba(20, 18, 14, 0.66);
+  --surface-strong: #12100c;
+  --surface-sunken: rgba(0, 0, 0, 0.36);
+  --border: rgba(244, 234, 212, 0.1);
+  --border-strong: rgba(226, 185, 111, 0.32);
+  --fg: #f7f3ea;
+  --muted: #b7ad9c;
+  --subtle: #8a8172;
+  --accent: #e2b96f;
+  --accent-2: #f4e2b8;
+  --accent-soft: rgba(226, 185, 111, 0.1);
+  --accent-glow: rgba(226, 185, 111, 0.22);
+  --critical: #ff7f6e;
+  --high: #f0b357;
+  --ok: #86d9ad;
+  --grid: rgba(226, 185, 111, 0.06);
+  --shadow-panel: 0 30px 74px -40px rgba(0, 0, 0, 0.92);
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-drift: drift 22s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 4.5s ease-in-out infinite;
+  --animate-scan: scan 9s linear infinite;
+  --animate-spin-slow: spin 2.4s linear infinite;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-canvas-2: var(--canvas-2);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-sunken: var(--surface-sunken);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-ok: var(--ok);
+  --shadow-panel: var(--shadow-panel);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -3%, 0) scale(1.06);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(1000%);
+  }
+}
+
+@keyframes float-3d {
+  0%, 100% { translate: 0 0; scale: 1; }
+  50% { translate: 0 -14px; scale: 1.03; }
+}
+
+@keyframes orbit-3d {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) rotateX(4deg) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ticker-scroll {
+  from { translate: 0 0; }
+  to { translate: -50% 0; }
+}
+
+@keyframes spark-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes hud-bar {
+  from { opacity: 0.55; transform: translateX(-6%); }
+  to { opacity: 1; transform: translateX(5%); }
+}
+
+@keyframes hud-pulse {
+  0%, 100% { opacity: 0.45; scale: 0.8; }
+  50% { opacity: 1; scale: 1.2; }
+}
+
+@keyframes hud-scan {
+  from { background-position: 0 0; }
+  to { background-position: 0 42px; }
+}
+
+@keyframes orbit-3d {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+/* =============================================================================
+   CINEMATIC 3D DEPTH LAYERS
+   Multi-parallax background planes with scroll-driven movement
+   ============================================================================= */
+
+:root {
+  --bg-plane1-translate-y: 0;
+  --bg-plane1-translate-x: 0;
+  --bg-plane2-translate-y: 0;
+  --bg-plane2-translate-x: 0;
+  --bg-plane3-translate-y: 0;
+  --bg-plane3-translate-x: 0;
+  --bg-orbit-rotate: 0;
+}
+
+/* Dark canvas background with gold tint */
+html {
+  background: radial-gradient(130% 150% at 50% -20%, rgba(20, 10, 5, 0.8), #050403 60%);
+  overflow-x: hidden;
+}
+
+/* Three parallax layers - each moves at different speed */
+.background-layer-1 {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(80% 80% at 50% -20%, rgba(226, 185, 111, 0.08), #050403);
+  pointer-events: none;
+  transform: translate3d(var(--bg-plane1-translate-x, 0), var(--bg-plane1-translate-y, 0), -200px);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+.background-layer-2 {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(60% 60% at 80% 60%, rgba(226, 185, 111, 0.05), rgba(10, 5, 2, 0.8));
+  pointer-events: none;
+  transform: translate3d(var(--bg-plane2-translate-x, 0), var(--bg-plane2-translate-y, 0), -100px) scale(0.9);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+.background-layer-3 {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(50% 50% at 20% 80%, rgba(143, 107, 34, 0.03), #050403);
+  pointer-events: none;
+  transform: translate3d(var(--bg-plane3-translate-x, 0), var(--bg-plane3-translate-y, 0), 0px) scale(1.1);
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+/* Gold orbit rings */
+.orbit-ring {
+  position: fixed;
+  border: 1px solid var(--accent-soft);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.4;
+  animation: orbit-3d 40s linear infinite;
+  z-index: -1;
+}
+
+/* Particle field */
+.particle-field {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: 
+    radial-gradient(ellipse 2px 2px at 30% 40%, rgba(226,185,111,0.15), transparent),
+    radial-gradient(ellipse 1.5px 1.5px at 70% 60%, rgba(226,185,111,0.12), transparent),
+    radial-gradient(ellipse 1px 1px at 50% 30%, rgba(226,185,111,0.1), transparent),
+    radial-gradient(ellipse 1.5px 1.5px at 90% 90%, rgba(226,185,111,0.11), transparent),
+    radial-gradient(ellipse 1px 1px at 10% 70%, rgba(226,185,111,0.09), transparent);
+  background-size: 100% 100%;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, #000 20%, transparent 70%);
+  z-index: -1;
+}
+
+/* Subtle grid overlay */
+.gold-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  opacity: 0.3;
+  z-index: -1;
+}
+
+/* =============================================================================
+   SCROLL-DRIVEN CINEMATIC EFFECTS
+   view() timeline for compositor-threaded animations
+   ============================================================================= */
+
+@supports (animation-timeline: view()) {
+  /* Section reveal as user scrolls into view */
+  .cinematic-section {
+    animation: reveal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 6% cover 28%;
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .cinematic-section { animation: none !important; }
+  }
+}
+
+/* =============================================================================
+   PANEL COMPONENTS WITH 3D MOTION
+   ============================================================================= */
+
+.glass-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 185, 111, 0.18);
+  background: linear-gradient(180deg, rgba(21, 18, 13, 0.82), rgba(8, 7, 5, 0.94));
+  box-shadow:
+    0 22px 54px -38px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(244, 226, 184, 0.05);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease-out;
+}
+
+.glass-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 185, 111, 0.45), transparent);
+  pointer-events: none;
+}
+
+.glass-panel:hover {
+  border-color: rgba(226, 185, 111, 0.3);
+}
+
+/* Lift effect on hover */
+.lift-3d {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease-out;
+  transform-style: preserve-3d;
+}
+
+.lift-3d:hover {
+  transform: translateZ(12px) translateY(-1px);
+}
+
+/* Card with perspective */
+.card-3d {
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+/* Hover lift for cards */
+.card-3d:hover .card-body {
+  transform: translateZ(8px) translateY(-2px) rotateX(2deg);
+}
+
+/* =============================================================================
+   PANEL ENTRANCE ANIMATIONS
+   Individual entrance directions for cinematic scroll experience
+   ============================================================================= */
+
+.panel-entrance-left {
+  opacity: 0;
+  transform: translate3d(-30px, 0, 0) rotateY(-10deg) scale(0.95);
+  transform-origin: left center;
+  transition:
+    opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-entrance-right {
+  opacity: 0;
+  transform: translate3d(30px, 0, 0) rotateY(10deg) scale(0.95);
+  transform-origin: right center;
+  transition:
+    opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-entrance-above {
+  opacity: 0;
+  transform: translate3d(0, -30px, 0) rotateX(-10deg) scale(0.95);
+  transform-origin: center top;
+  transition:
+    opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-entrance-below {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) rotateX(10deg) scale(0.95);
+  transform-origin: center bottom;
+  transition:
+    opacity 850ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel-entrance-left.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.panel-entrance-right.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.panel-entrance-above.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.panel-entrance-below.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* =============================================================================
+   ORB COMPONENT STYLES
+   ============================================================================= */
+
+.orb-container {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+
+.orb-base {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(226, 185, 111, 0.3), rgba(10, 8, 4, 0.9));
+  border: 1px solid rgba(226, 185, 111, 0.4);
+  box-shadow:
+    0 0 36px rgba(226, 185, 111, 0.4),
+    inset 0 0 20px rgba(226, 185, 111, 0.15);
+}
+
+.orb-layer-1 {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(143, 107, 34, 0.15), transparent 50%);
+  opacity: 0.6;
+}
+
+.orb-layer-2 {
+  position: absolute;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+  top: 10%;
+  left: 10%;
+  background: radial-gradient(circle at 30% 30%, rgba(226, 185, 111, 0.1), transparent 50%);
+  opacity: 0.4;
+}
+
+.orb-core {
+  position: absolute;
+  width: 40%;
+  height: 40%;
+  top: 30%;
+  left: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 226, 184, 0.8), rgba(10, 8, 4, 0.9));
+  box-shadow: 0 0 20px rgba(244, 226, 184, 0.4);
+  animation: pulse-core 2s ease-in-out infinite;
+}
+
+@keyframes pulse-core {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+/* Orb listening state */
+.orb-listening {
+  animation: listening-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes listening-pulse {
+  0%, 100% { box-shadow: 0 0 36px rgba(226, 185, 111, 0.4), 0 0 20px rgba(226, 185, 111, 0.2); }
+  50% { box-shadow: 0 0 60px rgba(226, 185, 111, 0.6), 0 0 40px rgba(226, 185, 111, 0.4); transform: scale(1.05); }
+}
+
+/* Orb thinking state */
+.orb-thinking {
+  animation: thinking-rotate 3s linear infinite;
+}
+
+@keyframes thinking-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Orb speaking state */
+.orb-speaking {
+  animation: speaking-pulse 0.8s ease-in-out infinite;
+}
+
+@keyframes speaking-pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* Energy waves around orb */
+.orb-waves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: energy-wave 2s ease-out infinite;
+  opacity: 0.3;
+}
+
+@keyframes energy-wave {
+  0% { transform: scale(0.9); opacity: 0.3; }
+  50% { transform: scale(1.1); opacity: 0.6; }
+  100% { transform: scale(0.9); opacity: 0.3; }
+}
+
+/* =============================================================================
+   SCROLL PROGRESS INDICATOR
+   ============================================================================= */
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 0;
+  z-index: 100;
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 200ms ease-out;
+}
+
+body:hover .scroll-progress {
+  transform: scaleX(1);
+}
+
+/* =============================================================================
+   TILT CARDS - GENTLE 3D RESPONSE
+   ============================================================================= */
+
+.tilt-container {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+}
+
+.tilt-container:hover {
+  transform: rotateY(4deg) rotateX(2deg) translateZ(4px);
+}
+
+/* =============================================================================
+   REDUCED MOTION
+   ============================================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .background-layer-1,
+  .background-layer-2,
+  .background-layer-3 {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  
+  .orb-listening,
+  .orb-thinking,
+  .orb-speaking,
+  .orb-waves {
+    animation: none !important;
+  }
+  
+  .orbit-ring {
+    animation: none !important;
+  }
+  
+  .scroll-progress {
+    display: none;
+  }
+  
+  .tilt-container:hover {
+    transform: none !important;
+  }
+  
+  .cinematic-section {
+    animation: none !important;
+  }
+}
+
+/* =============================================================================
+   DARK MODE OVERRIDES
+   ============================================================================= */
+
+.dark .background-layer-1 {
+  background: radial-gradient(80% 80% at 50% -20%, rgba(226, 185, 111, 0.05), #050403);
+}
+
+.dark .background-layer-2 {
+  background: radial-gradient(60% 60% at 80% 60%, rgba(226, 185, 111, 0.03), rgba(5, 4, 3, 0.9));
+}
+
+.dark .background-layer-3 {
+  background: radial-gradient(50% 50% at 20% 80%, rgba(143, 107, 34, 0.02), #050403);
+}
+
+/* =============================================================================
+   RESPONSIVE
+   ============================================================================= */
+
+@media (max-width: 768px) {
+  .background-layer-1,
+  .background-layer-2 {
+    display: none;
+  }
+  
+  .orb-container {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .orb-base {
+    width: 100%;
+    height: 100%;
+  }
+}

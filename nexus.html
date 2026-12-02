@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS AI · Command surface</title>
+  <meta name="description" content="NEXUS AI — communications, coursework and commitments on one command surface. Live where credentials allow, honest where they don't." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23080806'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23e2b96f' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    /* ---- NEXUS AI tokens, lifted from the app's globals.css ---- */
+    :root {
+      --canvas: #f7f4ec;
+      --canvas-2: #efeadd;
+      --surface: rgba(255, 255, 255, 0.76);
+      --surface-strong: #ffffff;
+      --surface-sunken: rgba(9, 20, 44, 0.035);
+      --border: rgba(9, 20, 44, 0.1);
+      --border-strong: rgba(9, 20, 44, 0.18);
+      --fg: #08101f;
+      --muted: #4d5b74;
+      --subtle: #75839a;
+      --accent: #8f6b22;
+      --accent-2: #c9a24d;
+      --accent-soft: rgba(143, 107, 34, 0.1);
+      --accent-glow: rgba(143, 107, 34, 0.2);
+      --ok: #06765a;
+      --critical: #cf2a20;
+      --grid: rgba(10, 25, 60, 0.05);
+      --shadow-panel: 0 18px 48px -28px rgba(8, 18, 40, 0.35);
+      --berry: #8a3fb0;
+      --berry-soft: rgba(138, 63, 176, 0.28);
+      color-scheme: light;
+    }
+
+    html.dark {
+      --canvas: #050505;
+      --canvas-2: #0b0a08;
+      --surface: rgba(20, 18, 14, 0.66);
+      --surface-strong: #12100c;
+      --surface-sunken: rgba(0, 0, 0, 0.36);
+      --border: rgba(244, 234, 212, 0.1);
+      --border-strong: rgba(226, 185, 111, 0.32);
+      --fg: #f7f3ea;
+      --muted: #b7ad9c;
+      --subtle: #8a8172;
+      --accent: #e2b96f;
+      --accent-2: #f4e2b8;
+      --accent-soft: rgba(226, 185, 111, 0.1);
+      --accent-glow: rgba(226, 185, 111, 0.22);
+      --ok: #86d9ad;
+      --critical: #ff7f6e;
+      --grid: rgba(226, 185, 111, 0.06);
+      --shadow-panel: 0 30px 74px -40px rgba(0, 0, 0, 0.92);
+      --berry: #c07ae0;
+      --berry-soft: rgba(192, 122, 224, 0.34);
+      color-scheme: dark;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+    html { background: radial-gradient(130% 150% at 50% -20%, rgba(20, 10, 5, 0.8), #050403 60%); }
+    html:not(.dark) { background: radial-gradient(130% 150% at 50% -20%, #fffdf7, var(--canvas) 60%); }
+
+    body {
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      color: var(--fg);
+      background: transparent;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ---- background planes (from the app) ---- */
+    .background-layer-1 {
+      position: fixed; inset: 0; pointer-events: none; z-index: -3;
+      background: radial-gradient(80% 80% at 50% -20%, var(--accent-soft), transparent 70%);
+    }
+    .background-layer-2 {
+      position: fixed; inset: 0; pointer-events: none; z-index: -3;
+      background: radial-gradient(60% 60% at 80% 60%, var(--berry-soft), transparent 70%);
+      opacity: 0.5;
+    }
+    .background-layer-3 {
+      position: fixed; inset: 0; pointer-events: none; z-index: -3;
+      background: radial-gradient(50% 50% at 15% 85%, var(--accent-soft), transparent 65%);
+    }
+    .gold-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: -2; opacity: 0.35;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 90% 70% at 50% 40%, #000 30%, transparent 80%);
+    }
+    .particle-field {
+      position: fixed; inset: 0; pointer-events: none; z-index: -2; opacity: 0.6;
+      background-image:
+        radial-gradient(ellipse 2px 2px at 30% 40%, var(--accent-glow), transparent),
+        radial-gradient(ellipse 1.5px 1.5px at 70% 60%, var(--accent-soft), transparent),
+        radial-gradient(ellipse 1px 1px at 50% 30%, var(--accent-soft), transparent),
+        radial-gradient(ellipse 1.5px 1.5px at 90% 88%, var(--accent-soft), transparent);
+    }
+    .orbit-ring {
+      position: fixed; border: 1px solid var(--accent-soft); border-radius: 50%;
+      pointer-events: none; z-index: -2;
+      animation: orbit 46s linear infinite;
+    }
+    @keyframes orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    #force-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.75; }
+
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+    /* ---- glass header ---- */
+    header.glass-header {
+      position: sticky; top: 0; z-index: 60;
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--canvas) 88%, transparent), color-mix(in srgb, var(--canvas) 62%, transparent));
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner { display: flex; align-items: center; gap: 22px; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 3px; font-size: 12px; text-transform: uppercase; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 1px solid var(--accent); display: grid; place-items: center;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .brand-mark::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    nav.top-nav { display: flex; align-items: center; gap: 4px; margin-left: 8px; flex-wrap: wrap; }
+    nav.top-nav a {
+      color: var(--muted); text-decoration: none; font-size: 12px; letter-spacing: 0.6px;
+      padding: 7px 11px; border-radius: 999px; transition: color .25s, background .25s;
+    }
+    nav.top-nav a:hover { color: var(--fg); background: var(--accent-soft); }
+    .header-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 999px; padding: 9px 16px; font-size: 12px; font-weight: 500;
+      letter-spacing: 0.4px; text-decoration: none; cursor: pointer;
+      border: 1px solid var(--border-strong); background: transparent; color: var(--fg);
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+      font-family: inherit;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .btn.primary {
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      color: #16110a; border-color: transparent; font-weight: 600;
+      box-shadow: 0 10px 30px -14px var(--accent-glow);
+    }
+    .btn.icon { padding: 8px; width: 34px; height: 34px; justify-content: center; }
+
+    /* ---- hero ---- */
+    .hero { padding: 74px 0 48px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 40px; align-items: center; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--subtle); }
+    .kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); display: inline-block; }
+    h1 {
+      font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+      font-size: clamp(36px, 4.2vw, 58px); line-height: 1.06; letter-spacing: -0.5px;
+      margin: 18px 0 18px; text-wrap: balance;
+    }
+    h1 em { font-style: italic; color: var(--accent); }
+    .lede { color: var(--muted); max-width: 46ch; font-size: 15px; }
+
+    /* market quote + welcome */
+    .quote {
+      margin: 26px 0 0; max-width: 50ch; padding-left: 15px;
+      border-left: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+    .quote blockquote, .quote figcaption { transition: opacity .4s ease, transform .4s ease; }
+    .quote blockquote {
+      margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
+      font-size: 17.5px; line-height: 1.42; color: var(--fg); text-wrap: pretty;
+    }
+    .quote figcaption {
+      margin-top: 9px; font-size: 10px; letter-spacing: 1.9px; text-transform: uppercase;
+      color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+    }
+    .quote.swap blockquote, .quote.swap figcaption { opacity: 0; transform: translateY(6px); }
+    .welcome { margin-top: 15px; font-size: 13px; color: var(--muted); }
+    .welcome b {
+      font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400;
+      font-size: 16.5px; color: var(--fg); letter-spacing: 0.2px;
+    }
+
+    .hero-actions { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+    .status-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 26px; }
+    .chip {
+      font-size: 11px; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip b { color: var(--fg); font-weight: 500; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--subtle); }
+    .dot.ok { background: var(--ok); } .dot.warn { background: var(--accent); } .dot.bad { background: var(--critical); }
+
+    /* orb */
+    .orb-stage { position: relative; display: grid; place-items: center; min-height: 380px; }
+    .orb-container { position: relative; width: 300px; height: 300px; transform-style: preserve-3d; }
+    .orb-base {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fffdf6, color-mix(in srgb, var(--canvas-2) 70%, #b99a62 30%));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 26px 60px -28px var(--accent-glow), inset 0 -18px 40px -18px var(--accent-soft), inset 0 2px 10px rgba(255, 255, 255, .5);
+    }
+    html.dark .orb-base {
+      background: radial-gradient(circle at 30% 30%, var(--accent-soft), rgba(10, 8, 4, 0.92));
+      box-shadow: 0 0 46px var(--accent-glow), inset 0 0 26px var(--accent-soft);
+    }
+    .orb-layer-1 { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--accent-soft), transparent 55%); opacity: .7; }
+    .orb-layer-2 { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--berry-soft), transparent 55%); opacity: .55; }
+    .orb-core {
+      position: absolute; inset: 32%; border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-2), rgba(10, 8, 4, .9));
+      box-shadow: 0 0 26px var(--accent-glow);
+      animation: pulse-core 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse-core { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .72; transform: scale(1.08); } }
+    .orb-waves { position: absolute; inset: -8%; border-radius: 50%; border: 1px solid var(--accent-soft); animation: energy-wave 4.2s ease-in-out infinite; }
+    .orb-waves:nth-child(6) { animation-delay: 1.4s; }
+    .orb-waves:nth-child(7) { animation-delay: 2.8s; }
+    @keyframes energy-wave { 0% { transform: scale(.88); opacity: .35; } 50% { transform: scale(1.06); opacity: .12; } 100% { transform: scale(.88); opacity: .35; } }
+    .orb-container.thinking .orb-core { animation-duration: .9s; }
+    .orb-container.listening { filter: brightness(1.15); }
+    .orb-label { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: 2.2px; text-transform: uppercase; color: var(--subtle); white-space: nowrap; }
+
+    /* ---- glass panels ---- */
+    .glass-panel {
+      position: relative; overflow: hidden; border-radius: 20px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface-strong) 82%, transparent), color-mix(in srgb, var(--canvas) 92%, transparent));
+      box-shadow: var(--shadow-panel), inset 0 1px 0 var(--accent-soft);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      padding: 20px;
+    }
+    html.dark .glass-panel { background: linear-gradient(180deg, rgba(21, 18, 13, .82), rgba(8, 7, 5, .94)); border-color: rgba(226, 185, 111, .18); }
+    .glass-panel::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-glow), transparent); pointer-events: none;
+    }
+    .lift-3d { transition: transform .22s cubic-bezier(.22,1,.36,1), border-color .22s; }
+    .lift-3d:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+
+    section.block { padding: 34px 0; }
+    .block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .block-head h2 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(26px, 3vw, 38px); letter-spacing: -0.3px; }
+    .block-head p { color: var(--subtle); font-size: 12.5px; max-width: 52ch; }
+
+    .knowledge-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .k-card h3 { font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 10px; }
+    .k-card p { font-size: 13px; color: var(--muted); }
+    .k-card .k-meta { margin-top: 14px; font-size: 10.5px; letter-spacing: .6px; color: var(--subtle); }
+
+    .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; }
+
+    /* market strip */
+    .market-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .market-head .sym { font-size: 13px; letter-spacing: 1px; color: var(--fg); font-weight: 500; }
+    .market-head .muted { font-size: 11px; color: var(--subtle); }
+    #chart { width: 100%; height: 200px; display: block; }
+    .quote-list { display: grid; gap: 2px; margin-top: 12px; }
+    .quote-row { display: grid; grid-template-columns: 58px 1fr auto auto; gap: 10px; align-items: baseline; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .quote-row:last-child { border-bottom: 0; }
+    .quote-row .qs { color: var(--fg); letter-spacing: .6px; }
+    .quote-row .qn { color: var(--subtle); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quote-row .qp { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .up { color: var(--ok); font-variant-numeric: tabular-nums; }
+    .down { color: var(--critical); font-variant-numeric: tabular-nums; }
+
+    /* arbor + integrations */
+    .state-list { display: grid; gap: 9px; margin-top: 4px; }
+    .state-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-sunken); }
+    .state-row span:first-child { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+    .state-row em { font-style: normal; color: var(--subtle); font-size: 11.5px; }
+    .steps { margin: 12px 0 0 18px; color: var(--muted); font-size: 12.5px; line-height: 1.75; }
+    .steps code, .code-inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: 6px; padding: 1px 5px; }
+    .lesson-list { display: grid; gap: 6px; margin-top: 10px; }
+    .lesson { display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; font-size: 12px; padding: 8px 10px; border-radius: 10px; background: var(--surface-sunken); }
+    .lesson .t { color: var(--accent); font-variant-numeric: tabular-nums; }
+    .lesson .r { color: var(--subtle); }
+
+    /* ---- chat dock ---- */
+    .chat-dock {
+      position: fixed; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 40px));
+      z-index: 80; border-radius: 20px; display: flex; flex-direction: column;
+      max-height: min(560px, calc(100vh - 40px));
+      transform: translateY(14px); opacity: 0; pointer-events: none;
+      transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .35s;
+    }
+    .chat-dock.open { transform: none; opacity: 1; pointer-events: auto; }
+    .chat-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .chat-head strong { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; }
+    .chat-head .sub { font-size: 10.5px; color: var(--subtle); }
+    .chat-log { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { font-size: 13px; line-height: 1.6; max-width: 92%; }
+    .msg.user { align-self: flex-end; text-align: right; color: var(--fg); }
+    .msg.bot { color: var(--muted); }
+    .msg .who { display: block; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--subtle); margin-bottom: 4px; }
+    .chat-form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+    .chat-form input {
+      flex: 1; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-sunken);
+      color: var(--fg); font: inherit; font-size: 12.5px; padding: 9px 14px; outline: none;
+    }
+    .chat-form input:focus { border-color: var(--accent); }
+    .chat-form button { border-radius: 999px; padding: 9px 16px; font-size: 11px; letter-spacing: .8px; border: 0; cursor: pointer; background: var(--accent); color: #16110a; font-weight: 600; }
+
+    /* ---- bubbles + leaves ---- */
+    .bubble {
+      position: fixed; border-radius: 50%; pointer-events: none; z-index: 70;
+      background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .7), var(--berry-soft) 45%, transparent 72%);
+      border: 1px solid var(--berry-soft);
+      animation: bubble-rise 6s ease-out forwards;
+    }
+    @keyframes bubble-rise {
+      0% { transform: translate3d(0, 0, 0) scale(.4); opacity: 0; }
+      12% { opacity: .9; }
+      100% { transform: translate3d(var(--drift, 30px), -72vh, 0) scale(1.05); opacity: 0; }
+    }
+    .leaf {
+      position: fixed; z-index: 1; pointer-events: none; color: var(--accent);
+      opacity: .28; font-size: 15px; animation: leaf-fall linear forwards;
+    }
+    @keyframes leaf-fall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 0; }
+      10% { opacity: .3; }
+      100% { transform: translate3d(var(--sway, 60px), 110vh, 0) rotate(320deg); opacity: 0; }
+    }
+
+    footer.site { border-top: 1px solid var(--border); margin-top: 30px; padding: 26px 0 100px; color: var(--subtle); font-size: 11.5px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 1000px) {
+      .hero { grid-template-columns: 1fr; padding-top: 46px; }
+      .orb-stage { min-height: 300px; order: -1; }
+      .orb-container { width: 220px; height: 220px; }
+      .knowledge-grid { grid-template-columns: 1fr 1fr; }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 18px; }
+      nav.top-nav { display: none; }
+      .knowledge-grid { grid-template-columns: 1fr; }
+      .header-inner { height: 60px; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="background-layer-1"></div>
+  <div class="background-layer-2"></div>
+  <div class="background-layer-3"></div>
+  <div class="particle-field"></div>
+  <div class="gold-grid"></div>
+  <div class="orbit-ring" style="width: 640px; height: 640px; top: -260px; left: -180px;"></div>
+  <div class="orbit-ring" style="width: 900px; height: 900px; bottom: -520px; right: -320px; animation-duration: 70s;"></div>
+  <canvas id="force-field"></canvas>
+
+  <header class="glass-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" style="text-decoration:none;color:inherit"><span class="brand-mark"></span>NEXUS AI</a>
+      <nav class="top-nav">
+        <a href="#command">Command</a>
+        <a href="#markets">Markets</a>
+        <a href="#timetable">Timetable</a>
+        <a href="#knowledge">Knowledge</a>
+      </nav>
+      <div class="header-tools">
+        <button class="btn icon" id="theme-toggle" title="Switch theme" aria-label="Switch theme">◐</button>
+        <a class="btn primary" href="/dashboard">Dashboard ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap" id="command">
+      <div>
+        <span class="kicker"><i></i> Personal intelligence · owner-only</span>
+        <h1>Everything you owe the day,<br><em>on one surface.</em></h1>
+        <p class="lede">Communications, coursework and commitments, filtered down to what actually needs you — with a plain statement of what is live and what still needs credentials.</p>
+        <figure class="quote" id="quote" hidden>
+          <blockquote id="quote-text"></blockquote>
+          <figcaption id="quote-by"></figcaption>
+        </figure>
+        <p class="welcome">Welcome, <b>Harish</b>.</p>
+        <div class="hero-actions">
+          <button class="btn primary" id="open-chat">Start a conversation</button>
+          <a class="btn" href="/dashboard">Open the finance terminal ↗</a>
+          <button class="btn" id="bubbles">Bubble generator</button>
+        </div>
+        <div class="status-row" id="status-row">
+          <span class="chip"><i class="dot"></i> reading runtime…</span>
+        </div>
+      </div>
+
+      <div class="orb-stage">
+        <div class="orb-container" id="orb">
+          <div class="orb-base"></div>
+          <div class="orb-layer-1"></div>
+          <div class="orb-layer-2"></div>
+          <div class="orb-core"></div>
+          <div class="orb-waves"></div>
+          <div class="orb-waves"></div>
+          <div class="orb-waves"></div>
+          <div class="orb-label" id="orb-label">idle</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block wrap" id="markets">
+      <div class="block-head">
+        <h2>Markets</h2>
+        <p>Live quotes and candles from the site's own edge API — delayed provider data, refreshed on every read.</p>
+      </div>
+      <div class="split">
+        <div class="glass-panel">
+          <div class="market-head">
+            <span class="sym" id="chart-sym">SPY · S&amp;P 500 ETF</span>
+            <span class="muted" id="chart-meta">loading…</span>
+          </div>
+          <canvas id="chart"></canvas>
+          <div class="quote-list" id="quote-list"></div>
+        </div>
+        <div class="glass-panel">
+          <div class="market-head">
+            <span class="sym">Market pulse</span>
+            <span class="muted" id="pulse-time">—</span>
+          </div>
+          <div class="state-list" id="pulse-list">
+            <div class="state-row"><span><i class="dot"></i> Quotes</span><em>reading…</em></div>
+          </div>
+          <p class="steps" style="list-style:none;margin-left:0;color:var(--subtle);font-size:11.5px">
+            Breadth, leaders and the laggard are computed from the six tickers this site follows. No synthetic numbers.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block wrap" id="timetable">
+      <div class="block-head">
+        <h2>Timetable · Arbor</h2>
+        <p>The connector reports its real configuration state. Nothing is invented when Arbor is not connected.</p>
+      </div>
+      <div class="split">
+        <div class="glass-panel">
+          <div class="market-head">
+            <span class="sym">This week</span>
+            <span class="muted" id="arbor-state">checking…</span>
+          </div>
+          <div id="arbor-body" class="state-list"></div>
+        </div>
+        <div class="glass-panel">
+          <div class="market-head"><span class="sym">How Arbor access works</span></div>
+          <ol class="steps">
+            <li>Your school's Arbor administrator grants API access in the Arbor <b>Developer Portal</b> (developers-portal.arbor.sc).</li>
+            <li>Arbor issues two credentials: an <b>application username</b> and a <b>dpt_token</b>, plus your school site, e.g. <code>myschool.uk.arbor.sc</code>.</li>
+            <li>Save them as project secrets: <code>ARBOR_SCHOOL_URL</code>, <code>ARBOR_APPLICATION_USERNAME</code>, <code>ARBOR_DPT_TOKEN</code>.</li>
+            <li>Set <code>ARBOR_TIMETABLE_PATH</code> to the exact REST resource your site exposes (e.g. <code>/rest/timetable/sessions</code>). It is required: the connector has no default and will not guess a resource.</li>
+          </ol>
+          <p class="steps" style="list-style:none;margin-left:0">Until all four are set, this card names what is missing instead of showing a timetable.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block wrap" id="knowledge">
+      <div class="block-head">
+        <h2>Knowledge</h2>
+        <p>How this deployment actually behaves, taken from the project's own documentation.</p>
+      </div>
+      <div class="knowledge-grid">
+        <div class="glass-panel lift-3d k-card">
+          <h3>Owner-enforced</h3>
+          <p>Every row is scoped by Row Level Security and a server-side owner check; client-supplied IDs are never trusted.</p>
+          <p class="k-meta">Supabase · RLS · server actions</p>
+        </div>
+        <div class="glass-panel lift-3d k-card">
+          <h3>Read-first connectors</h3>
+          <p>Gmail, Classroom and Calendar are read-only by design. Tokens live server-side and can be revoked from the app.</p>
+          <p class="k-meta">Google OAuth · read-only scopes</p>
+        </div>
+        <div class="glass-panel lift-3d k-card">
+          <h3>No invented numbers</h3>
+          <p>Where a provider or a key is missing, the interface says so. Empty states are real states, not placeholder data.</p>
+          <p class="k-meta">Delayed market data · labelled</p>
+        </div>
+        <div class="glass-panel lift-3d k-card">
+          <h3>Approvals, not autonomy</h3>
+          <p>The agent plans, requests approval and can be cancelled mid-run. Verified writes only, with an audit trail.</p>
+          <p class="k-meta">Agent engine · scheduler</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block wrap">
+      <div class="block-head">
+        <h2>Integrations</h2>
+        <p>Connector state as this host can verify it right now.</p>
+      </div>
+      <div class="glass-panel">
+        <div class="state-list" id="integration-list">
+          <div class="state-row"><span><i class="dot"></i> Reading connectors</span><em>…</em></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site wrap">
+      <span>NEXUS AI · delayed provider data · no mock integrations</span>
+      <span><a href="/" style="color:inherit">Bronze room</a> · <a href="/dashboard" style="color:inherit">Dashboard</a></span>
+    </footer>
+  </main>
+
+  <aside class="chat-dock glass-panel" id="chat-dock" aria-label="NEXUS assistant">
+    <div class="chat-head">
+      <span class="brand-mark" style="width:20px;height:20px"></span>
+      <div>
+        <strong>Assistant</strong>
+        <div class="sub" id="chat-sub">connected to this host's /api/ai/chat</div>
+      </div>
+      <button class="btn icon" id="close-chat" style="margin-left:auto" aria-label="Close assistant">✕</button>
+    </div>
+    <div class="chat-log" id="chat-log">
+      <div class="msg bot"><span class="who">NEXUS</span>Ask about your day, the market, or what still needs connecting.</div>
+    </div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" placeholder="Ask NEXUS…" autocomplete="off" maxlength="2000" />
+      <button type="submit" id="chat-send">Send</button>
+    </form>
+  </aside>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const html = document.documentElement;
+    const stored = localStorage.getItem('nexus-theme');
+
+    /* ------------------------------- theme ---------------------------------- */
+    // NEXUS is dark-first; the cream "technical paper" theme is opt-in and remembered.
+    html.classList.toggle('dark', stored ? stored === 'dark' : true);
+    $('theme-toggle').addEventListener('click', () => {
+      const dark = !html.classList.contains('dark');
+      html.classList.toggle('dark', dark);
+      localStorage.setItem('nexus-theme', dark ? 'dark' : 'light');
+      drawForceField();
+    });
+
+    /* ------------------------- market quote of the slot ------------------------- */
+    // Time-based, not random: the quote is a function of the current 10-minute
+    // slot, so it changes every ten minutes, differs between logins at different
+    // times, and is the same for every reload inside the same slot.
+    const QUOTES = [
+      { text: "In the short run, the market is a voting machine but in the long run, it is a weighing machine.", by: "Benjamin Graham" },
+      { text: "Price is what you pay. Value is what you get.", by: "Warren Buffett" },
+      { text: "Bull markets are born on pessimism, grow on scepticism, mature on optimism and die on euphoria.", by: "Sir John Templeton" },
+      { text: "Someone's sitting in the shade today because someone planted a tree a long time ago.", by: "Warren Buffett" },
+      { text: "Be fearful when others are greedy, and greedy when others are fearful.", by: "Warren Buffett" },
+      { text: "The investor's chief problem — and even his worst enemy — is likely to be himself.", by: "Benjamin Graham" },
+      { text: "The ideas of economists and political philosophers, both when they are right and when they are wrong, are more powerful than is commonly understood.", by: "John Maynard Keynes" },
+      { text: "It is not from the benevolence of the butcher, the brewer, or the baker that we expect our dinner, but from their regard to their own interest.", by: "Adam Smith" },
+      { text: "Know what you own, and know why you own it.", by: "Peter Lynch" },
+      { text: "The big money is not in the buying and the selling, but in the waiting.", by: "Charlie Munger" },
+      { text: "Spend each day trying to be a little wiser than you were when you woke up.", by: "Charlie Munger" },
+      { text: "There is no such thing as a free lunch.", by: "Milton Friedman" },
+      { text: "The stock market is filled with individuals who know the price of everything, but the value of nothing.", by: "Philip Fisher" },
+      { text: "The four most dangerous words in investing are: 'this time it's different.'", by: "Sir John Templeton" },
+    ];
+    const QUOTE_SLOT_MS = 10 * 60 * 1000;
+    const quoteSlot = () => Math.floor(Date.now() / QUOTE_SLOT_MS);
+    const slotQuoteIndex = () => quoteSlot() % QUOTES.length;
+    let quoteShown = -1;
+
+    function paintQuote(index) {
+      quoteShown = index;
+      const quote = QUOTES[index];
+      $('quote-text').textContent = `“${quote.text}”`;
+      $('quote-by').textContent = quote.by;
+      $('quote').hidden = false;
+    }
+
+    function swapQuote(index) {
+      const box = $('quote');
+      box.classList.add('swap');
+      setTimeout(() => { paintQuote(index); box.classList.remove('swap'); }, 200);
+    }
+
+    // Reserve the tallest quote's height on the figure, so the hero does not jump
+    // each rotation and the attribution stays directly under the quote.
+    function reserveQuoteHeight() {
+      const box = $('quote');
+      const target = $('quote-text');
+      const width = target.getBoundingClientRect().width;
+      if (!width) return;
+      const probe = document.createElement('blockquote');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;min-height:0;margin:0;';
+      probe.style.width = `${width}px`;
+      box.appendChild(probe);
+      let tallest = 0;
+      for (const quote of QUOTES) {
+        probe.textContent = `“${quote.text}”`;
+        tallest = Math.max(tallest, probe.getBoundingClientRect().height);
+      }
+      probe.remove();
+      target.style.minHeight = '';
+      box.style.minHeight = `${Math.ceil(tallest + $('quote-by').getBoundingClientRect().height + 9)}px`;
+    }
+
+    // Reconcile the painted quote with the current slot, then wake at the next edge.
+    let quoteTimer = 0;
+
+    function syncQuote(animate) {
+      const index = slotQuoteIndex();
+      if (index === quoteShown) return;
+      if (animate) swapQuote(index); else paintQuote(index);
+    }
+
+    function scheduleNextSlot() {
+      clearTimeout(quoteTimer);
+      const wait = QUOTE_SLOT_MS - (Date.now() % QUOTE_SLOT_MS) + 300;
+      quoteTimer = setTimeout(() => { syncQuote(true); scheduleNextSlot(); }, wait);
+    }
+
+    paintQuote(slotQuoteIndex());
+    reserveQuoteHeight();
+    scheduleNextSlot();
+    // A slept or backgrounded tab must not keep showing yesterday's slot.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      syncQuote(false);
+      scheduleNextSlot();
+    });
+    window.addEventListener('pageshow', () => { syncQuote(false); scheduleNextSlot(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reserveQuoteHeight);
+    let quoteResizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(quoteResizeTimer);
+      quoteResizeTimer = setTimeout(reserveQuoteHeight, 150);
+    });
+
+    /* ------------------------------ 3D orb tilt ------------------------------ */
+    const orb = $('orb');
+    let tiltX = 0, tiltY = 0, targetX = 0, targetY = 0;
+    window.addEventListener('pointermove', (event) => {
+      const rect = orb.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      targetX = ((event.clientY - cy) / window.innerHeight) * -18;
+      targetY = ((event.clientX - cx) / window.innerWidth) * 22;
+    });
+    (function tiltLoop() {
+      tiltX += (targetX - tiltX) * 0.06;
+      tiltY += (targetY - tiltY) * 0.06;
+      orb.style.transform = `perspective(900px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`;
+      requestAnimationFrame(tiltLoop);
+    })();
+
+    /* ---------------------------- berry force field --------------------------- */
+    const canvas = $('force-field');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function buildParticles() {
+      const count = window.innerWidth < 760 ? 26 : 54;
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random(), y: Math.random(),
+        r: 0.6 + Math.random() * 2.2,
+        speed: 0.00006 + Math.random() * 0.00016,
+        phase: Math.random() * Math.PI * 2,
+        pull: 0.4 + Math.random() * 0.9,
+      }));
+    }
+
+    function drawForceField() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+    }
+
+    function frame(time) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      const dark = html.classList.contains('dark');
+      const berry = dark ? '192, 122, 224' : '138, 63, 176';
+      const gold = dark ? '226, 185, 111' : '143, 107, 34';
+      const anchorX = window.innerWidth * 0.72;
+      const anchorY = window.innerHeight * 0.32;
+
+      particles.forEach((p) => {
+        p.phase += p.speed * 16;
+        const wobbleX = Math.sin(p.phase) * 0.012;
+        const wobbleY = Math.cos(p.phase * 1.3) * 0.016;
+        const px = (p.x + wobbleX) * window.innerWidth;
+        const py = (p.y + wobbleY) * window.innerHeight;
+
+        const dx = anchorX - px;
+        const dy = anchorY - py;
+        const dist = Math.hypot(dx, dy);
+        const influence = Math.max(0, 1 - dist / (window.innerWidth * 0.55)) * p.pull;
+
+        ctx.beginPath();
+        ctx.arc(px + dx * influence * 0.06, py + dy * influence * 0.06, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${influence > 0.35 ? berry : gold}, ${0.18 + influence * 0.5})`;
+        ctx.fill();
+
+        if (influence > 0.55) {
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + dx * 0.14, py + dy * 0.14);
+          ctx.strokeStyle = `rgba(${berry}, ${influence * 0.12})`;
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      });
+      requestAnimationFrame(frame);
+    }
+
+    drawForceField();
+    buildParticles();
+    requestAnimationFrame(frame);
+    window.addEventListener('resize', () => { drawForceField(); buildParticles(); drawChart(); });
+
+    /* --------------------------- bubble generator ---------------------------- */
+    const BUBBLE_GLYPHS = ['', '', '', '✳', '◇'];
+    function spawnBubble(x, y) {
+      const size = 14 + Math.random() * 54;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.style.width = bubble.style.height = size + 'px';
+      bubble.style.left = (x - size / 2) + 'px';
+      bubble.style.top = (y - size / 2) + 'px';
+      bubble.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+      bubble.style.animationDuration = (4.5 + Math.random() * 3) + 's';
+      bubble.textContent = '';
+      document.body.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 8000);
+    }
+    $('bubbles').addEventListener('click', (event) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => spawnBubble(rect.left + rect.width / 2 + (Math.random() - 0.5) * 140, rect.top + 10), i * 70);
+      }
+    });
+
+    /* ----------------------------- leaves float ------------------------------ */
+    const LEAVES = ['🍂', '🍃', '✦'];
+    function dropLeaf() {
+      const leaf = document.createElement('div');
+      leaf.className = 'leaf';
+      leaf.textContent = LEAVES[Math.floor(Math.random() * LEAVES.length)];
+      leaf.style.left = (Math.random() * 96) + 'vw';
+      leaf.style.setProperty('--sway', (Math.random() * 160 - 80) + 'px');
+      const duration = 14 + Math.random() * 12;
+      leaf.style.animationDuration = duration + 's';
+      leaf.style.fontSize = (11 + Math.random() * 10) + 'px';
+      document.body.appendChild(leaf);
+      setTimeout(() => leaf.remove(), duration * 1000 + 500);
+    }
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let i = 0; i < 4; i++) setTimeout(dropLeaf, i * 2200);
+      setInterval(dropLeaf, 4200);
+    }
+
+    /* -------------------------------- helpers -------------------------------- */
+    const money = (value, currency = 'USD') => {
+      if (!Number.isFinite(value)) return '—';
+      try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value); }
+      catch { return value.toFixed(2) + ' ' + currency; }
+    };
+    const pct = (value) => (Number.isFinite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}%` : '—');
+
+    async function getJSON(url) {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      const raw = await res.json().catch(() => null);
+      // A JSON body of null (or a non-object) must not crash a caller that reads properties.
+      const data = raw && typeof raw === 'object' ? raw : {};
+      if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status, data });
+      return data;
+    }
+
+    /* ----------------------------- market + chart ---------------------------- */
+    const state = { quotes: [], candles: [], symbol: 'SPY' };
+
+    async function loadMarket() {
+      try {
+        const [market, series] = await Promise.all([
+          getJSON('/api/finance/market?class=stocks').catch(() => null),
+          getJSON('/api/finance/series?symbol=SPY&days=30').catch(() => null),
+        ]);
+
+        if (market && market.available) {
+          state.quotes = market.quotes;
+          $('quote-list').innerHTML = market.quotes.map((quote) => `
+            <div class="quote-row">
+              <span class="qs">${quote.symbol}</span>
+              <span class="qn">${quote.name}</span>
+              <span class="qp">${money(quote.price, quote.currency)}</span>
+              <span class="${quote.changePct >= 0 ? 'up' : 'down'}">${pct(quote.changePct)}</span>
+            </div>`).join('');
+
+          const sorted = [...market.quotes].sort((a, b) => b.changePct - a.changePct);
+          const up = sorted.filter((q) => q.changePct > 0.05).length;
+          const down = sorted.filter((q) => q.changePct < -0.05).length;
+          $('pulse-list').innerHTML = `
+            <div class="state-row"><span><i class="dot ok"></i> Advancing</span><em>${up} of ${sorted.length}</em></div>
+            <div class="state-row"><span><i class="dot bad"></i> Declining</span><em>${down} of ${sorted.length}</em></div>
+            <div class="state-row"><span><i class="dot ok"></i> Leader</span><em>${sorted[0].symbol} ${pct(sorted[0].changePct)}</em></div>
+            <div class="state-row"><span><i class="dot warn"></i> Laggard</span><em>${sorted[sorted.length - 1].symbol} ${pct(sorted[sorted.length - 1].changePct)}</em></div>`;
+          $('pulse-time').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        } else {
+          $('quote-list').innerHTML = '<div class="quote-row"><span class="qn">Quotes unavailable from this host right now.</span></div>';
+        }
+
+        if (series && series.available) {
+          state.candles = series.series.candles;
+          $('chart-meta').textContent = `${series.series.candles.length} sessions · ${money(series.series.candles.at(-1).close)}`;
+          drawChart();
+        } else {
+          $('chart-meta').textContent = 'candles unavailable';
+        }
+      } catch (error) {
+        $('chart-meta').textContent = error.message;
+      }
+    }
+
+    function drawChart() {
+      const canvasEl = $('chart');
+      const width = canvasEl.clientWidth || 600;
+      const height = 200;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = Math.round(width * ratio);
+      canvasEl.height = Math.round(height * ratio);
+      const c = canvasEl.getContext('2d');
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.clearRect(0, 0, width, height);
+
+      const candles = state.candles;
+      const dark = html.classList.contains('dark');
+      if (!candles.length) {
+        c.fillStyle = dark ? 'rgba(247,243,234,.4)' : 'rgba(8,16,31,.4)';
+        c.font = '12px Inter, sans-serif';
+        c.fillText('Loading candles…', 6, height / 2);
+        return;
+      }
+
+      const padTop = 10, padBottom = 18, padRight = 8;
+      const plotW = width - padRight;
+      const plotH = height - padTop - padBottom;
+      const max = Math.max(...candles.map((k) => k.high));
+      const min = Math.min(...candles.map((k) => k.low));
+      const span = max - min || 1;
+      const yFor = (v) => padTop + ((max - v) / span) * plotH;
+      const step = plotW / candles.length;
+
+      c.strokeStyle = dark ? 'rgba(226,185,111,.1)' : 'rgba(9,20,44,.08)';
+      for (let i = 0; i <= 3; i++) {
+        const y = padTop + (plotH / 3) * i;
+        c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(plotW, y + 0.5); c.stroke();
+      }
+
+      const bodyW = Math.max(1.4, Math.min(6, step * 0.5));
+      candles.forEach((k, i) => {
+        const x = step * i + step / 2;
+        const rising = k.close >= k.open;
+        c.strokeStyle = rising ? (dark ? 'rgba(134,217,173,.85)' : 'rgba(6,118,90,.8)') : (dark ? 'rgba(255,127,110,.8)' : 'rgba(207,42,32,.75)');
+        c.fillStyle = c.strokeStyle;
+        c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x, yFor(k.high)); c.lineTo(x, yFor(k.low)); c.stroke();
+        const top = yFor(Math.max(k.open, k.close));
+        const bottom = yFor(Math.min(k.open, k.close));
+        c.fillRect(x - bodyW / 2, top, bodyW, Math.max(1, bottom - top));
+      });
+
+      c.strokeStyle = dark ? 'rgba(226,185,111,.85)' : 'rgba(143,107,34,.9)';
+      c.lineWidth = 1.3;
+      c.beginPath();
+      candles.forEach((k, i) => {
+        const x = step * i + step / 2;
+        const y = yFor(k.close);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      });
+      c.stroke();
+    }
+
+    /* -------------------------------- status -------------------------------- */
+    // One map per state, declared before anything reads it. The route owns the
+    // verdict; the page only looks it up, so a state cannot be half-added.
+    const ARBOR_STATES = {
+      ok: { label: 'live', dot: 'ok', text: 'mapped' },
+      empty: { label: 'connected · nothing scheduled', dot: 'ok', text: 'no sessions in this window' },
+      unrecognised: { label: 'unreadable payload', dot: 'warn', text: 'cannot identify the session list' },
+      invalid_body: { label: 'response not JSON', dot: 'bad', text: 'body was not JSON' },
+      upstream_error: { label: 'upstream error', dot: 'bad', text: 'Arbor did not answer 2xx' },
+      unconfigured: { label: 'not configured', dot: 'warn', text: 'waiting on secrets' },
+      invalid_config: { label: 'check ARBOR_TIMETABLE_PATH', dot: 'bad', text: 'path is a URL, not a path' },
+      unknown: { label: 'no state in response', dot: 'warn', text: 'route did not report a state' },
+    };
+    // Never infer 'not configured' from an absent state: that is its own situation.
+    const arborStateOf = (arbor) => arbor.state || (arbor.available === true ? 'ok' : 'unknown');
+    const arborUi = (arbor) => ARBOR_STATES[arborStateOf(arbor)] || { label: arborStateOf(arbor), dot: 'warn', text: '' };
+    const codes = (list) => (list || []).map((name) => `<code>${name}</code>`).join(', ');
+
+    async function loadStatus() {
+      const chips = [];
+      try {
+        const who = await getJSON('/api/whoami');
+        chips.push(who && who.ai
+          ? '<span class="chip"><i class="dot ok"></i> <b>Signed in</b></span>'
+          : '<span class="chip"><i class="dot warn"></i> <b>No owner session</b> on this host</span>');
+      } catch {
+        chips.push('<span class="chip"><i class="dot bad"></i> <b>/api/whoami</b> unreachable</span>');
+      }
+
+      try {
+        const market = await getJSON('/api/finance/market?class=stocks');
+        chips.push(market.available
+          ? '<span class="chip"><i class="dot ok"></i> <b>Market data live</b> · delayed</span>'
+          : '<span class="chip"><i class="dot warn"></i> <b>Market data</b> unavailable</span>');
+      } catch {
+        chips.push('<span class="chip"><i class="dot bad"></i> <b>Market API</b> unreachable</span>');
+      }
+
+      try {
+        const arbor = await getJSON('/api/arbor/timetable');
+        const ui = arborUi(arbor);
+        chips.push(`<span class="chip"><i class="dot ${ui.dot}"></i> <b>Arbor</b> ${ui.label}</span>`);
+        renderArbor(arbor);
+      } catch {
+        chips.push('<span class="chip"><i class="dot bad"></i> <b>Arbor route</b> missing</span>');
+        renderArbor({ state: 'unconfigured', available: false, reason: 'The Arbor route is not deployed on this host.' });
+      }
+
+      $('status-row').innerHTML = chips.join('');
+    }
+
+    function renderArbor(arbor) {
+      const state = arborStateOf(arbor);
+      const ui = arborUi(arbor);
+      $('arbor-state').textContent = ui.label;
+
+      if (state === 'ok' && Array.isArray(arbor.lessons) && arbor.lessons.length) {
+        const warning = arbor.mapping && arbor.mapping.confirmed === false
+          ? `<p class="steps" style="list-style:none;margin-left:0;color:var(--subtle);font-size:11.5px">Field names are provisional — confirm them against <code>mapping.sampleKeys</code> from a real Arbor response.</p>`
+          : '';
+        $('arbor-body').innerHTML = `<div class="lesson-list">${arbor.lessons.map((lesson) => `
+          <div class="lesson"><span class="t">${lesson.time || '—'}</span><span>${lesson.subject || ''}${lesson.room ? ' · ' + lesson.room : ''}</span><span class="r">${lesson.teacher || ''}</span></div>`).join('')}</div>${warning}`;
+        return;
+      }
+
+      const detail = [];
+      if (state === 'unconfigured' && arbor.missing && arbor.missing.length) detail.push(`Missing: ${codes(arbor.missing)}.`);
+      if (state === 'upstream_error' && arbor.upstreamStatus) detail.push(`HTTP ${arbor.upstreamStatus} for <code>${arbor.resource || 'the configured path'}</code>.`);
+      if (state === 'invalid_body') detail.push(`HTTP ${arbor.upstreamStatus || 200} · content-type <code>${arbor.contentType || 'unknown'}</code> for <code>${arbor.resource || 'the configured path'}</code>.`);
+      if (state === 'unrecognised') {
+        if (arbor.arrayKeys && arbor.arrayKeys.length) detail.push(`Array keys: ${codes(arbor.arrayKeys)}.`);
+        if (arbor.payloadKeys && arbor.payloadKeys.length) detail.push(`Payload keys: ${codes(arbor.payloadKeys)}.`);
+      }
+      if (state === 'empty' && arbor.resource) detail.push(`Resource: <code>${arbor.resource}</code>${arbor.wrapperKey ? ` · wrapper <code>${arbor.wrapperKey}</code>` : ''}.`);
+
+      $('arbor-body').innerHTML = `
+        <div class="state-row"><span><i class="dot ${ui.dot}"></i> Timetable</span><em>${ui.text}</em></div>
+        <p class="steps" style="list-style:none;margin-left:0">${arbor.reason || arbor.note || 'The Arbor route returned no state. Check that it is deployed and that ARBOR_TIMETABLE_PATH is set.'}</p>
+        ${detail.length ? `<p class="steps" style="list-style:none;margin-left:0">${detail.join(' ')}</p>` : ''}`;
+    }
+
+    async function loadIntegrations() {
+      const rows = [];
+      const who = await getJSON('/api/whoami').catch(() => null);
+      const portfolio = await getJSON('/api/finance/portfolio?class=stocks').catch(() => null);
+
+      rows.push(`<div class="state-row"><span><i class="dot ${who && who.email ? 'ok' : 'warn'}"></i> NEXUS session</span><em>${who && who.email ? who.email : 'not signed in on this host'}</em></div>`);
+      rows.push(`<div class="state-row"><span><i class="dot ok"></i> Market feed</span><em>Yahoo · delayed · edge-cached 60s</em></div>`);
+      rows.push(`<div class="state-row"><span><i class="dot ${portfolio && portfolio.available ? 'ok' : 'warn'}"></i> Paper book</span><em>${portfolio && portfolio.available ? 'live' : 'needs the NEXUS app (Supabase)'}</em></div>`);
+      rows.push('<div class="state-row"><span><i class="dot warn"></i> Gmail · Calendar · Classroom</span><em>needs the app\'s OAuth + Supabase token store</em></div>');
+      rows.push('<div class="state-row"><span><i class="dot warn"></i> Assistant model</span><em>needs a model key on this deployment</em></div>');
+      $('integration-list').innerHTML = rows.join('');
+    }
+
+    /* --------------------------------- chat --------------------------------- */
+    const dock = $('chat-dock');
+    const log = $('chat-log');
+    const input = $('chat-input');
+    let sending = false;
+
+    function addMessage(role, text) {
+      const el = document.createElement('div');
+      el.className = `msg ${role}`;
+      el.innerHTML = `<span class="who">${role === 'user' ? 'You' : 'NEXUS'}</span>`;
+      el.appendChild(document.createTextNode(text));
+      log.appendChild(el);
+      log.scrollTop = log.scrollHeight;
+      return el;
+    }
+
+    async function send(text) {
+      if (sending) return;
+      sending = true;
+      $('chat-send').disabled = true;
+      $('orb').classList.add('thinking');
+      $('orb-label').textContent = 'thinking';
+      addMessage('user', text);
+      const reply = addMessage('bot', '…');
+
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ message: text }),
+        });
+
+        if (!res.ok || !res.body) {
+          const body = await res.json().catch(() => ({}));
+          reply.textContent = body.message || body.error || `The assistant is unavailable (${res.status}).`;
+          return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let answer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            const line = frame.split('\n').find((row) => row.startsWith('data:'));
+            if (!line) continue;
+            try {
+              const event = JSON.parse(line.slice(5).trim());
+              if (event.type === 'delta' && event.text) { answer += event.text; reply.textContent = answer; }
+              if (event.type === 'done' && event.text) { answer = event.text; reply.textContent = answer; }
+              if (event.type === 'error') reply.textContent = event.message || 'The assistant could not answer.';
+            } catch { /* ignore keep-alive frames */ }
+          }
+        }
+        if (!answer && reply.textContent === '…') reply.textContent = 'No answer was returned.';
+      } catch (error) {
+        reply.textContent = error.message;
+      } finally {
+        sending = false;
+        $('chat-send').disabled = false;
+        $('orb').classList.remove('thinking');
+        $('orb-label').textContent = 'idle';
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    $('chat-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      send(text);
+    });
+    $('open-chat').addEventListener('click', () => { dock.classList.add('open'); input.focus(); });
+    $('close-chat').addEventListener('click', () => dock.classList.remove('open'));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') dock.classList.remove('open'); });
+
+    /* --------------------------------- boot --------------------------------- */
+    loadStatus();
+    loadMarket();
+    loadIntegrations();
+    drawChart();
+    setInterval(loadMarket, 60000);
+  </script>
+</body>
+</html>
